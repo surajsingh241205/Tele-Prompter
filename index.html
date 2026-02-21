@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>TeleRead — English Learning Teleprompter</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=DM+Mono&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg: #0a0a0f;
+      --surface: #13131a;
+      --surface2: #1c1c28;
+      --border: #2a2a3d;
+      --accent: #00e5b0;
+      --accent2: #ff6b35;
+      --accent3: #7c6cfc;
+      --text: #e8e8f0;
+      --text-muted: #6b6b85;
+      --word-active: #00e5b0;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 1000;
+      opacity: 0.4;
+    }
+
+    /* ─── HEADER ─── */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 40px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      height: 60px;
+      flex-shrink: 0;
+    }
+
+    .logo { display: flex; align-items: baseline; gap: 8px; }
+    .logo-text {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 1.8rem;
+      letter-spacing: 4px;
+      color: var(--accent);
+      text-shadow: 0 0 30px rgba(0,229,176,0.4);
+    }
+    .logo-sub {
+      font-size: 0.65rem;
+      color: var(--text-muted);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+    .header-badge {
+      background: linear-gradient(135deg, var(--accent3), var(--accent));
+      padding: 5px 14px;
+      border-radius: 20px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    /* ─── LAYOUT ─── */
+    .app-container {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      height: calc(100vh - 60px);
+      overflow: hidden;
+    }
+
+    /* ─── SIDEBAR ─── */
+    .sidebar {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      height: 100%;
+    }
+
+    .sidebar-section {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .sidebar-section h3 {
+      font-size: 0.62rem;
+      text-transform: uppercase;
+      letter-spacing: 3px;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+
+    textarea {
+      width: 100%;
+      height: 140px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-family: 'DM Mono', monospace;
+      font-size: 0.75rem;
+      line-height: 1.6;
+      padding: 12px;
+      resize: none;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    textarea:focus { border-color: var(--accent); }
+    textarea::placeholder { color: var(--text-muted); }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 18px;
+      border-radius: 6px;
+      border: none;
+      cursor: pointer;
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 600;
+      font-size: 0.82rem;
+      transition: all 0.2s;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #000;
+      width: 100%;
+      justify-content: center;
+      margin-top: 8px;
+    }
+    .btn-primary:hover { background: #00ffca; transform: translateY(-1px); }
+
+    .controls-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .control-item label {
+      display: block;
+      font-size: 0.65rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      margin-bottom: 6px;
+    }
+    .control-item input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    .control-value {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.75rem;
+      color: var(--accent);
+      margin-top: 3px;
+    }
+
+    .playback-controls { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+    .btn-control {
+      flex: 1;
+      background: var(--surface2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px;
+      justify-content: center;
+      font-size: 0.82rem;
+    }
+    .btn-control:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-control.active { background: var(--accent); color: #000; border-color: var(--accent); }
+
+    /* ─── STATS ─── */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .stat-box {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px;
+      text-align: center;
+    }
+    .stat-val {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 1.4rem;
+      color: var(--accent);
+      line-height: 1;
+    }
+    .stat-label {
+      font-size: 0.58rem;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    /* ─── DIFFICULT WORDS ─── */
+    .words-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 20px;
+      min-height: 60px;
+    }
+    .words-scroll h3 {
+      font-size: 0.62rem;
+      text-transform: uppercase;
+      letter-spacing: 3px;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+    .word-chip {
+      display: inline-block;
+      background: rgba(124,108,252,0.15);
+      border: 1px solid rgba(124,108,252,0.3);
+      color: var(--accent3);
+      border-radius: 4px;
+      padding: 3px 9px;
+      font-size: 0.75rem;
+      font-family: 'DM Mono', monospace;
+      margin: 3px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .word-chip:hover { background: rgba(124,108,252,0.3); }
+    .empty-state {
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      font-style: italic;
+      text-align: center;
+      padding: 16px;
+    }
+
+    /* ─── TELEPROMPTER ─── */
+    .teleprompter-area {
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .display-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 28px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      flex-shrink: 0;
+    }
+    .progress-bar-wrap {
+      flex: 1;
+      height: 4px;
+      background: var(--surface2);
+      border-radius: 2px;
+      margin: 0 16px;
+      overflow: hidden;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent3), var(--accent));
+      border-radius: 2px;
+      transition: width 0.3s;
+      width: 0%;
+    }
+    .word-counter {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .teleprompter-area::after {
+      content: '';
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      height: 120px;
+      background: linear-gradient(transparent, var(--bg));
+      pointer-events: none;
+      z-index: 10;
+    }
+    .teleprompter-area::before {
+      content: '';
+      position: absolute;
+      top: 49px; left: 0; right: 0;
+      height: 70px;
+      background: linear-gradient(var(--bg), transparent);
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .teleprompter-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 60px 80px 140px;
+      scroll-behavior: smooth;
+    }
+    .teleprompter-scroll::-webkit-scrollbar { width: 4px; }
+    .teleprompter-scroll::-webkit-scrollbar-track { background: transparent; }
+    .teleprompter-scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+    .teleprompter-text {
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 500;
+      line-height: 1.9;
+      color: rgba(232,232,240,0.25);
+      transition: font-size 0.3s;
+    }
+
+    .word-span {
+      display: inline;
+      cursor: pointer;
+      border-radius: 3px;
+      padding: 2px 1px;
+      transition: all 0.15s;
+    }
+    .word-span:hover { color: var(--text); background: rgba(255,255,255,0.05); }
+    .word-span.active {
+      color: var(--word-active);
+      text-shadow: 0 0 20px rgba(0,229,176,0.6);
+      background: rgba(0,229,176,0.08);
+    }
+    .word-span.read { color: rgba(232,232,240,0.5); }
+    .word-span.difficult { border-bottom: 2px solid var(--accent3); }
+
+    .placeholder-screen {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      color: var(--text-muted);
+    }
+    .placeholder-icon { font-size: 3.5rem; opacity: 0.25; }
+    .placeholder-screen h2 {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 1.8rem;
+      letter-spacing: 4px;
+      color: var(--text-muted);
+    }
+    .placeholder-screen p { font-size: 0.82rem; text-align: center; max-width: 280px; }
+
+    /* Tooltip */
+    .tooltip {
+      position: fixed;
+      background: var(--surface2);
+      border: 1px solid var(--accent3);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      max-width: 220px;
+      z-index: 9999;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+    }
+    .tooltip.visible { opacity: 1; }
+    .tooltip-word { font-family: 'DM Mono', monospace; color: var(--accent3); font-size: 0.88rem; margin-bottom: 4px; }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+    .recording-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--accent2);
+      animation: pulse 1.2s ease infinite;
+    }
+    .live-indicator {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      color: var(--accent2);
+    }
+    .live-indicator.visible { display: flex; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <span class="logo-text">TeleRead</span>
+    <span class="logo-sub">English Teleprompter</span>
+  </div>
+  <div class="header-badge">🎙️ Learn by Speaking</div>
+</header>
+
+<div class="app-container">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+
+    <div class="sidebar-section">
+      <h3>📋 Your Text</h3>
+      <textarea id="inputText" placeholder="Paste any English article, news, story or paragraph here...
+
+Example: 'Good evening. Tonight's top story — scientists have discovered a new species of dolphin in the Pacific Ocean...'"></textarea>
+      <button class="btn btn-primary" onclick="loadText()">▶ Load into Teleprompter</button>
+    </div>
+
+    <div class="sidebar-section">
+      <h3>⚙️ Controls</h3>
+      <div class="controls-grid">
+        <div class="control-item">
+          <label>Font Size</label>
+          <input type="range" id="fontSize" min="24" max="72" value="42" oninput="updateFontSize(this.value)"/>
+          <div class="control-value" id="fontSizeVal">42px</div>
+        </div>
+        <div class="control-item">
+          <label>Speed</label>
+          <input type="range" id="scrollSpeed" min="1" max="20" value="5" oninput="updateSpeed(this.value)"/>
+          <div class="control-value" id="speedVal">5x</div>
+        </div>
+      </div>
+      <div class="playback-controls">
+        <button class="btn btn-control" id="btnPlay" onclick="togglePlay()">▶ Play</button>
+        <button class="btn btn-control" onclick="resetPrompter()">⟳ Reset</button>
+        <button class="btn btn-control" onclick="prevWord()">← Prev</button>
+        <button class="btn btn-control" onclick="nextWord()">Next →</button>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <h3>📊 Stats</h3>
+      <div class="stats-row">
+        <div class="stat-box">
+          <div class="stat-val" id="statWords">0</div>
+          <div class="stat-label">Words</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="statRead">0</div>
+          <div class="stat-label">Read</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="statTime">0m</div>
+          <div class="stat-label">Est. Time</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="words-scroll">
+      <h3>🔤 Difficult Words</h3>
+      <div id="difficultWords">
+        <div class="empty-state">Load text to see difficult words</div>
+      </div>
+    </div>
+
+  </aside>
+
+  <!-- TELEPROMPTER -->
+  <main class="teleprompter-area">
+    <div class="display-header">
+      <div class="live-indicator" id="liveIndicator">
+        <div class="recording-dot"></div>
+        READING
+      </div>
+      <div class="progress-bar-wrap">
+        <div class="progress-bar-fill" id="progressBar"></div>
+      </div>
+      <div class="word-counter" id="wordCounter">0 / 0</div>
+    </div>
+
+    <div class="teleprompter-scroll" id="prompterScroll">
+      <div class="placeholder-screen" id="placeholderScreen">
+        <div class="placeholder-icon">📺</div>
+        <h2>Ready to Read</h2>
+        <p>Paste your English text on the left and press Load to begin your teleprompter session.</p>
+      </div>
+      <div class="teleprompter-text" id="teleprompterText" style="display:none;"></div>
+    </div>
+  </main>
+</div>
+
+<div class="tooltip" id="tooltip">
+  <div class="tooltip-word" id="tooltipWord"></div>
+  <div id="tooltipDef"></div>
+</div>
+
+<script>
+  // ── State ──
+  let words = [];
+  let currentWordIndex = 0;
+  let isPlaying = false;
+  let wordInterval = null;
+  let difficultWordsList = {};
+  let scrollSpeed = 5;
+  let fontSize = 42;
+
+  // ── Common English words to skip ──
+  const COMMON = new Set(['the','a','an','and','or','but','in','on','at','to','for','of',
+    'with','is','are','was','were','be','been','being','have','has','had','do','does','did',
+    'will','would','could','should','may','might','shall','that','this','these','those','it',
+    'its','they','their','there','here','what','which','who','how','when','where','why','not',
+    'no','yes','all','each','every','both','few','more','most','other','some','such','only',
+    'own','same','so','than','too','very','just','now','then','as','if','about','after',
+    'before','because','while','although','however','therefore','thus','we','he','she','you',
+    'i','me','my','our','us','him','her','his','they','them','into','from','by','up','out',
+    'also','can','its','been','your','their','said','one','two','three','new','get','got',
+    'make','made','take','go','come','see','know','think','say','need','want','use','find',
+    'give','tell','work','call','try','ask','seem','feel','leave','put','mean','keep','let',
+    'begin','show','hear','play','run','move','live','believe','hold','bring','happen','write',
+    'provide','sit','stand','lose','pay','meet','include','continue','set','learn','change',
+    'lead','understand','watch','follow','stop','create','speak','read','spend','grow','open',
+    'walk','win','offer','remember','love','consider','appear','buy','wait','serve','die',
+    'send','expect','build','stay','fall','cut','reach','kill','remain','suggest','raise',
+    'pass','sell','require','report','decide','pull']);
+
+  // ── Analyze text in JS (no backend needed) ──
+  function analyzeText(text) {
+    const wordList = text.match(/\S+/g) || [];
+    const sentences = text.split(/[.!?]+/).filter(s => s.trim());
+    const difficult = {};
+
+    wordList.forEach(w => {
+      const clean = w.replace(/[^a-zA-Z]/g, '').toLowerCase();
+      if (clean.length > 7 && !COMMON.has(clean) && !difficult[clean]) {
+        difficult[clean] = `"${clean}" — a longer word worth learning!`;
+      }
+    });
+
+    return {
+      word_count: wordList.length,
+      sentence_count: sentences.length,
+      reading_time: Math.round(wordList.length / 150 * 10) / 10,
+      difficult_words: difficult
+    };
+  }
+
+  // ── Load text ──
+  function loadText() {
+    const text = document.getElementById('inputText').value.trim();
+    if (!text) { alert('Please paste some text first!'); return; }
+
+    const data = analyzeText(text);
+    difficultWordsList = data.difficult_words;
+
+    document.getElementById('statWords').textContent = data.word_count;
+    document.getElementById('statTime').textContent = data.reading_time + 'm';
+    document.getElementById('statRead').textContent = 0;
+
+    renderTeleprompter(text);
+    renderDifficultWords();
+  }
+
+  // ── Render words ──
+  function renderTeleprompter(text) {
+    const rawWords = text.match(/\S+/g) || [];
+    words = rawWords;
+    currentWordIndex = 0;
+
+    const container = document.getElementById('teleprompterText');
+    container.innerHTML = '';
+
+    rawWords.forEach((word, i) => {
+      const clean = word.replace(/[^a-zA-Z]/g, '').toLowerCase();
+      const span = document.createElement('span');
+      span.className = 'word-span' + (difficultWordsList[clean] ? ' difficult' : '');
+      span.textContent = word + ' ';
+      span.dataset.index = i;
+      span.dataset.word = clean;
+
+      span.addEventListener('click', () => { stopPlay(); currentWordIndex = i; highlightWord(i); });
+      span.addEventListener('mouseenter', (e) => { if (difficultWordsList[clean]) showTooltip(e, clean); });
+      span.addEventListener('mouseleave', hideTooltip);
+
+      container.appendChild(span);
+    });
+
+    document.getElementById('placeholderScreen').style.display = 'none';
+    container.style.display = 'block';
+    container.style.fontSize = fontSize + 'px';
+    document.getElementById('wordCounter').textContent = `0 / ${rawWords.length}`;
+    highlightWord(0);
+  }
+
+  // ── Highlight current word ──
+  function highlightWord(index) {
+    const spans = document.querySelectorAll('.word-span');
+    spans.forEach((s, i) => {
+      s.classList.remove('active');
+      if (i < index) s.classList.add('read');
+      else s.classList.remove('read');
+    });
+
+    if (spans[index]) {
+      spans[index].classList.add('active');
+      spans[index].scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
+
+    document.getElementById('statRead').textContent = index;
+    document.getElementById('wordCounter').textContent = `${index} / ${words.length}`;
+    const pct = words.length ? (index / words.length) * 100 : 0;
+    document.getElementById('progressBar').style.width = pct + '%';
+  }
+
+  // ── Playback ──
+  function togglePlay() { isPlaying ? stopPlay() : startPlay(); }
+
+  function startPlay() {
+    if (!words.length) return;
+    isPlaying = true;
+    document.getElementById('btnPlay').innerHTML = '⏸ Pause';
+    document.getElementById('btnPlay').classList.add('active');
+    document.getElementById('liveIndicator').classList.add('visible');
+
+    const msPerWord = Math.max(50, 1100 - (scrollSpeed * 50));
+    wordInterval = setInterval(() => {
+      if (currentWordIndex < words.length - 1) {
+        currentWordIndex++;
+        highlightWord(currentWordIndex);
+      } else {
+        stopPlay();
+      }
+    }, msPerWord);
+  }
+
+  function stopPlay() {
+    isPlaying = false;
+    clearInterval(wordInterval);
+    document.getElementById('btnPlay').innerHTML = '▶ Play';
+    document.getElementById('btnPlay').classList.remove('active');
+    document.getElementById('liveIndicator').classList.remove('visible');
+  }
+
+  function resetPrompter() {
+    stopPlay();
+    currentWordIndex = 0;
+    if (words.length) {
+      highlightWord(0);
+      document.getElementById('prompterScroll').scrollTop = 0;
+    }
+  }
+
+  function prevWord() { if (currentWordIndex > 0) { currentWordIndex--; highlightWord(currentWordIndex); } }
+  function nextWord() { if (currentWordIndex < words.length - 1) { currentWordIndex++; highlightWord(currentWordIndex); } }
+
+  function updateFontSize(val) {
+    fontSize = parseInt(val);
+    document.getElementById('fontSizeVal').textContent = val + 'px';
+    document.getElementById('teleprompterText').style.fontSize = val + 'px';
+  }
+
+  function updateSpeed(val) {
+    scrollSpeed = parseInt(val);
+    document.getElementById('speedVal').textContent = val + 'x';
+    if (isPlaying) { stopPlay(); startPlay(); }
+  }
+
+  // ── Difficult words ──
+  function renderDifficultWords() {
+    const container = document.getElementById('difficultWords');
+    const keys = Object.keys(difficultWordsList);
+    if (!keys.length) {
+      container.innerHTML = '<div class="empty-state">No difficult words found!</div>';
+      return;
+    }
+    container.innerHTML = keys.map(w =>
+      `<span class="word-chip" onclick="jumpToWord('${w}')">${w}</span>`
+    ).join('');
+  }
+
+  function jumpToWord(word) {
+    const span = document.querySelector(`.word-span[data-word="${word}"]`);
+    if (span) { stopPlay(); currentWordIndex = parseInt(span.dataset.index); highlightWord(currentWordIndex); }
+  }
+
+  function showTooltip(e, word) {
+    const tip = document.getElementById('tooltip');
+    document.getElementById('tooltipWord').textContent = word;
+    document.getElementById('tooltipDef').textContent = difficultWordsList[word] || '';
+    tip.style.left = (e.clientX + 12) + 'px';
+    tip.style.top = (e.clientY - 40) + 'px';
+    tip.classList.add('visible');
+  }
+
+  function hideTooltip() { document.getElementById('tooltip').classList.remove('visible'); }
+
+  // ── Keyboard shortcuts ──
+  document.addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'TEXTAREA') return;
+    if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
+    if (e.code === 'ArrowRight') nextWord();
+    if (e.code === 'ArrowLeft') prevWord();
+    if (e.code === 'KeyR') resetPrompter();
+  });
+</script>
+</body>
+</html>
